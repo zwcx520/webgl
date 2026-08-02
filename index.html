@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebGL 分形渲染器合集</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            background: #0d0b10;
+            background-image:
+                radial-gradient(ellipse at 20% 10%, rgba(120, 60, 200, 0.15), transparent 60%),
+                radial-gradient(ellipse at 80% 90%, rgba(60, 150, 200, 0.15), transparent 60%),
+                radial-gradient(ellipse at 50% 50%, rgba(180, 80, 140, 0.08), transparent 70%);
+            color: #e8e0f0;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            overflow-x: hidden;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 60px 30px 80px;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+        header h1 {
+            font-size: 42px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #a890ff 0%, #ff8ec7 50%, #86e3ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 14px;
+        }
+        header p {
+            font-size: 15px;
+            color: #8a7fa0;
+            max-width: 560px;
+            margin: 0 auto;
+            line-height: 1.7;
+        }
+        .tip {
+            margin-top: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 22px;
+            background: rgba(168, 144, 255, 0.08);
+            border: 1px solid rgba(168, 144, 255, 0.2);
+            border-radius: 30px;
+            font-size: 13px;
+            color: #b8abff;
+        }
+        .tip::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #a890ff;
+            box-shadow: 0 0 8px #a890ff;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+        }
+        .card {
+            position: relative;
+            display: block;
+            text-decoration: none;
+            color: inherit;
+            border-radius: 16px;
+            overflow: hidden;
+            background: rgba(25, 20, 35, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            transition: transform 0.3s cubic-bezier(0.3, 0.8, 0.3, 1),
+                        box-shadow 0.3s, border-color 0.3s;
+            backdrop-filter: blur(10px);
+        }
+        .card:hover {
+            transform: translateY(-6px);
+            border-color: rgba(168, 144, 255, 0.4);
+            box-shadow: 0 20px 50px -10px rgba(100, 60, 200, 0.3),
+                        0 0 0 1px rgba(168, 144, 255, 0.2);
+        }
+        .card-preview {
+            position: relative;
+            height: 200px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 72px;
+        }
+        .card-preview::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, transparent 60%, rgba(25, 20, 35, 0.6));
+        }
+        .card:nth-child(1) .card-preview {
+            background: radial-gradient(circle at 30% 40%, #ff6e9f 0%, #8b5cf6 40%, #1e1b4b 100%);
+        }
+        .card:nth-child(2) .card-preview {
+            background: radial-gradient(circle at 60% 50%, #fbbf24 0%, #ef4444 40%, #450a0a 100%);
+        }
+        .card:nth-child(3) .card-preview {
+            background: radial-gradient(circle at 40% 60%, #22d3ee 0%, #6366f1 40%, #0c0a3d 100%);
+        }
+        .card:nth-child(4) .card-preview {
+            background: radial-gradient(circle at 50% 50%, #a855f7 0%, #3b82f6 40%, #0f172a 100%);
+        }
+        .card:nth-child(5) .card-preview {
+            background: radial-gradient(circle at 70% 30%, #34d399 0%, #06b6d4 40%, #0a2a2a 100%);
+        }
+        .card-body {
+            padding: 22px 24px 26px;
+            position: relative;
+        }
+        .card-tag {
+            position: absolute;
+            top: -12px;
+            right: 20px;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        .card:nth-child(1) .card-tag { color: #fda4af; background: rgba(253, 164, 175, 0.12); border-color: rgba(253, 164, 175, 0.25); }
+        .card:nth-child(2) .card-tag { color: #fdba74; background: rgba(253, 186, 116, 0.12); border-color: rgba(253, 186, 116, 0.25); }
+        .card:nth-child(3) .card-tag { color: #67e8f9; background: rgba(103, 232, 249, 0.12); border-color: rgba(103, 232, 249, 0.25); }
+        .card:nth-child(4) .card-tag { color: #c4b5fd; background: rgba(196, 181, 253, 0.12); border-color: rgba(196, 181, 253, 0.25); }
+        .card:nth-child(5) .card-tag { color: #6ee7b7; background: rgba(110, 231, 183, 0.12); border-color: rgba(110, 231, 183, 0.25); }
+        .card h2 {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+        .card p {
+            font-size: 13.5px;
+            line-height: 1.7;
+            color: #9b8fb5;
+            margin-bottom: 16px;
+        }
+        .card-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .meta-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 6px;
+            font-size: 12px;
+            color: #a89cc0;
+        }
+        .arrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 18px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #b8abff;
+            transition: gap 0.25s;
+        }
+        .card:hover .arrow {
+            gap: 12px;
+        }
+        .arrow svg {
+            width: 16px;
+            height: 16px;
+            transition: transform 0.25s;
+        }
+        .card:hover .arrow svg {
+            transform: translateX(4px);
+        }
+        footer {
+            margin-top: 80px;
+            text-align: center;
+            font-size: 12.5px;
+            color: #5b5075;
+            letter-spacing: 0.5px;
+        }
+        footer span {
+            color: #8a7fa0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>WebGL 分形渲染器</h1>
+            <p>基于 WebGL Ray Marching 算法实时渲染的 3D 分形与几何场景，支持鼠标/触摸交互与自定义着色器核函数</p>
+            <div class="tip">左键旋转 · 右键平移 · 滚轮缩放 · 支持触摸</div>
+        </header>
+
+        <div class="cards">
+            <a class="card" href="Mandelbulb.html">
+                <div class="card-preview">✦</div>
+                <div class="card-body">
+                    <div class="card-tag">Mandelbulb</div>
+                    <h2>原始版本</h2>
+                    <p>Mandelbulb 三维曼德博集合（八次幂），采用符号变化 + 黄金分割搜索算法求交</p>
+                    <div class="card-meta">
+                        <span class="meta-item">幂次 8</span>
+                        <span class="meta-item">迭代 5</span>
+                        <span class="meta-item">符号穿越</span>
+                    </div>
+                    <div class="arrow">
+                        进入页面
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </div>
+                </div>
+            </a>
+
+            <a class="card" href="Mandelbox.html">
+                <div class="card-preview">❒</div>
+                <div class="card-body">
+                    <div class="card-tag">Mandelbox</div>
+                    <h2>Mandelbox 盒分形</h2>
+                    <p>通过 box-fold 与 sphere-fold 变换构成的复杂立方分形结构，距离估计渲染</p>
+                    <div class="card-meta">
+                        <span class="meta-item">盒折叠</span>
+                        <span class="meta-item">球折叠</span>
+                        <span class="meta-item">迭代 13</span>
+                    </div>
+                    <div class="arrow">
+                        进入页面
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </div>
+                </div>
+            </a>
+
+            <a class="card" href="Sierpinski四面体.html">
+                <div class="card-preview">▲</div>
+                <div class="card-body">
+                    <div class="card-tag">IFS</div>
+                    <h2>Sierpinski 四面体</h2>
+                    <p>迭代函数系统（IFS）构造的谢尔宾斯基金字塔，自相似四叉分形结构</p>
+                    <div class="card-meta">
+                        <span class="meta-item">IFS 折叠</span>
+                        <span class="meta-item">迭代 12</span>
+                        <span class="meta-item">暖色调</span>
+                    </div>
+                    <div class="arrow">
+                        进入页面
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </div>
+                </div>
+            </a>
+
+            <a class="card" href="Julia四元数.html">
+                <div class="card-preview">❈</div>
+                <div class="card-body">
+                    <div class="card-tag">Quaternion</div>
+                    <h2>四元数 Julia 集</h2>
+                    <p>将复平面 Julia 集推广到四元数代数空间，基于迭代数的冷色调渐变着色</p>
+                    <div class="card-meta">
+                        <span class="meta-item">四元数乘</span>
+                        <span class="meta-item">迭代 12</span>
+                        <span class="meta-item">青蓝冷色</span>
+                    </div>
+                    <div class="arrow">
+                        进入页面
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </div>
+                </div>
+            </a>
+
+            <a class="card" href="Metaballs等值面.html">
+                <div class="card-preview">●</div>
+                <div class="card-body">
+                    <div class="card-tag">SDF Blend</div>
+                    <h2>Metaballs 等值面</h2>
+                    <p>5 个运动球体通过平滑距离融合（smooth min）形成的动态变形曲面，玻璃虹彩质感</p>
+                    <div class="card-meta">
+                        <span class="meta-item">5 球融合</span>
+                        <span class="meta-item">时间动画</span>
+                        <span class="meta-item">菲涅尔</span>
+                    </div>
+                    <div class="arrow">
+                        进入页面
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <footer>
+            <span>追吻辰制作</span> · WebGL 1.0 + GLSL 100
+        </footer>
+    </div>
+</body>
+</html>
