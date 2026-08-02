@@ -1,0 +1,395 @@
+
+<html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="user-scalable=no">
+    <title>Apollonian球填充</title>
+    <style>
+        body {
+            background: #131115;
+        }
+        #c1 {
+            background: #fbf7fe;
+        }
+        #btn {
+            position: fixed;
+            left: 0px;
+            top: 0px;
+        }
+        #c1 {
+            position: fixed;
+            left: 0px;
+            top: 0px;
+        }
+        #main {
+            transform-origin: 0px 0px;
+            position: fixed;
+            left: 0px;
+            top: 0px;
+        }
+        #config {
+            position: fixed;
+            left: 0px;
+            top: 30px;
+            display: none;
+        }
+        #kernel {
+            background: #1a1a2a;
+            color: #ddf;
+            border: 1px solid #448;
+            font-family: monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body style="overflow-x:hidden;overflow-y:hidden">
+<div id="main" style="width: 1024px; height: 1024px; transform: scale(0.802734, 0.802734);">
+    <canvas id="c1" width="1000%" height="1000%">
+        <span>不支持canvas浏览器</span>
+    </canvas>
+</div>
+    <button id="btn">配置</button>
+    <div id="config">
+        <textarea name="" id="kernel" cols="30" rows="10"></textarea>
+        <br>
+        <button id="apply">APPLY</button>
+        <button id="cancle">CANCLE</button>
+    </div>
+    <script>
+alert("追吻辰制作 - Apollonian球填充");
+    var cx, cy;
+    var glposition;
+    var glright;
+    var glforward;
+    var glup;
+    var glorigin;
+    var glx;
+    var gly;
+    var gllen;
+    var gltime;
+    var canvas;
+    var gl;
+    var date = new Date();
+    var md = 0,mx,my;
+    var t2,t1 = date.getTime();
+    var mx = 0, my = 0, mx1 = 0, my1 = 0, lasttimen = 0;
+    var ml = 0, mr = 0, mm = 0;
+    var len = 3.5;
+    var ang1 = 0.4;
+    var ang2 = 0.3;
+    var cenx = 0.0, ceny = 0.0, cenz = 0.0;
+    var KERNEL = "float DE(vec3 p){\n" +
+        "   float s = 1.0;\n" +
+        "   for(int i=0;i<10;i++){\n" +
+        "       p = mod(p-1.0, 2.0) - 1.0;\n" +
+        "       float r2 = dot(p,p);\n" +
+        "       float k = 1.3/r2;\n" +
+        "       p *= k;\n" +
+        "       s *= k;\n" +
+        "   }\n" +
+        "   return length(p)/abs(s)*0.3;\n" +
+        "}";
+    var vertshader;
+    var fragshader;
+    var shaderProgram;
+    function ontimer() {
+        ang1+=0.01;
+        draw();
+        window.requestAnimationFrame(ontimer);
+    }
+    document.addEventListener("mousedown",
+        function (ev) {
+            var oEvent = ev || event;
+            if (oEvent.button == 0) {
+                ml = 1;
+                mm = 0;
+            }
+            if (oEvent.button == 2) {
+                mr = 1;
+                mm = 0;
+            }
+            mx = oEvent.clientX;
+            my = oEvent.clientY;
+        },
+        false);
+    document.addEventListener("mouseup",
+        function (ev) {
+            var oEvent = ev || event;
+            if (oEvent.button == 0) {
+                ml = 0;
+            }
+            if (oEvent.button == 2) {
+                mr = 0;
+            }
+        },
+        false);
+    document.addEventListener("mousemove",
+        function (ev) {
+        var oEvent = ev || event;
+        if (ml == 1) {
+            ang1 += (oEvent.clientX - mx) * 0.002;
+            ang2 += (oEvent.clientY - my) * 0.002;
+            if (oEvent.clientX != mx || oEvent.clientY != my) {
+                mm = 1;
+            }
+        }
+        if (mr == 1) {
+            var l = len * 4.0 / (cx + cy);
+            cenx += l * (-(oEvent.clientX - mx) * Math.sin(ang1) - (oEvent.clientY - my) * Math.sin(ang2) * Math.cos(ang1));
+            ceny += l * ((oEvent.clientY - my) * Math.cos(ang2));
+            cenz += l * ((oEvent.clientX - mx) * Math.cos(ang1) - (oEvent.clientY - my) * Math.sin(ang2) * Math.sin(ang1));
+            if (oEvent.clientX != mx || oEvent.clientY != my) {
+                mm = 1;
+            }
+        }
+        mx = oEvent.clientX;
+        my = oEvent.clientY;
+        },
+        false);
+    document.addEventListener("mousewheel",
+        function (ev) {
+            ev.preventDefault();
+            var oEvent = ev || event;
+            len *= Math.exp(-0.001 * oEvent.wheelDelta);
+        },
+        false);
+    document.addEventListener("touchstart",
+        function (ev) {
+            var n = ev.touches.length;
+            if (n == 1) {
+                var oEvent = ev.touches[0];
+                mx = oEvent.clientX;
+                my = oEvent.clientY;
+            }
+            else if (n == 2) {
+                var oEvent = ev.touches[0];
+                mx = oEvent.clientX;
+                my = oEvent.clientY;
+                oEvent = ev.touches[1];
+                mx1 = oEvent.clientX;
+                my1 = oEvent.clientY;
+            }
+            lasttimen = n;
+        },
+        false);
+    document.addEventListener("touchend",
+        function (ev) {
+            var n = ev.touches.length;
+            if (n == 1) {
+                var oEvent = ev.touches[0];
+                mx = oEvent.clientX;
+                my = oEvent.clientY;
+            }
+            else if (n == 2) {
+                var oEvent = ev.touches[0];
+                mx = oEvent.clientX;
+                my = oEvent.clientY;
+                oEvent = ev.touches[1];
+                mx1 = oEvent.clientX;
+                my1 = oEvent.clientY;
+            }
+            lasttimen = n;
+        },
+        false);
+    document.addEventListener("touchmove",
+        function (ev) {
+            ev.preventDefault();
+            var n = ev.touches.length;
+            if (n == 1&&lasttimen==1) {
+                var oEvent = ev.touches[0];
+                ang1 += (oEvent.clientX - mx) * 0.002;
+                ang2 += (oEvent.clientY - my) * 0.002;
+                mx = oEvent.clientX;
+                my = oEvent.clientY;
+            }
+            else if (n == 2) {
+                var oEvent = ev.touches[0];
+                var oEvent1 = ev.touches[1];
+                var l = len * 2.0 / (cx + cy), l1;
+                cenx += l * (-(oEvent.clientX + oEvent1.clientX - mx - mx1) * Math.sin(ang1) - (oEvent.clientY + oEvent1.clientY - my - my1) * Math.sin(ang2) * Math.cos(ang1));
+                ceny += l * ((oEvent.clientY + oEvent1.clientY - my - my1) * Math.cos(ang2));
+                cenz += l * ((oEvent.clientX + oEvent1.clientX - mx - mx1) * Math.cos(ang1) - (oEvent.clientY + oEvent1.clientY - my - my1) * Math.sin(ang2) * Math.sin(ang1));
+                l1 = Math.sqrt((mx - mx1) * (mx - mx1) + (my - my1) * (my - my1)+1.0);
+                mx = oEvent.clientX;
+                my = oEvent.clientY;
+                mx1 = oEvent1.clientX;
+                my1 = oEvent1.clientY;
+                l = Math.sqrt((mx - mx1) * (mx - mx1) + (my - my1) * (my - my1) + 1.0);
+                len *= l1 / l;
+            }
+            lasttimen = n;
+        },
+        false);
+    document.oncontextmenu = function (event) {
+        if (mm == 1) {
+            event.preventDefault();
+        }
+    };
+    function draw() {
+        date = new Date();
+        var t = date.getTime() * 0.001;
+        gl.uniform1f(glx, cx * 2.0 / (cx + cy));
+        gl.uniform1f(gly, cy * 2.0 / (cx + cy));
+        gl.uniform1f(gllen, len);
+        gl.uniform1f(gltime, t);
+        gl.uniform3f(glorigin, len * Math.cos(ang1) * Math.cos(ang2) + cenx, len * Math.sin(ang2) + ceny, len * Math.sin(ang1) * Math.cos(ang2) + cenz);
+        gl.uniform3f(glright, Math.sin(ang1), 0, -Math.cos(ang1));
+        gl.uniform3f(glup, -Math.sin(ang2) * Math.cos(ang1), Math.cos(ang2), -Math.sin(ang2) * Math.sin(ang1));
+        gl.uniform3f(glforward, -Math.cos(ang1) * Math.cos(ang2), -Math.sin(ang2), -Math.sin(ang1) * Math.cos(ang2));
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+        gl.finish();
+    }
+    window.onresize = function () {
+        cx = document.body.clientWidth;
+        cy = document.body.clientHeight;
+        document.getElementById("main").style.width=cx+"px";
+        document.getElementById("main").style.height=cy+"px";
+        document.getElementById("main").style.transform="scale(1,1)";
+        if(canvas && gl){
+            canvas.width = cx;
+            canvas.height = cy;
+            gl.viewport(0, 0, cx, cy);
+        }
+    }
+    window.onload = function () {
+        cx = document.body.clientWidth;
+        cy = document.body.clientHeight;
+        document.getElementById("main").style.width=cx+"px";
+        document.getElementById("main").style.height=cy+"px";
+        document.getElementById("main").style.transform="scale(1,1)";
+        if(canvas && gl){
+            canvas.width = cx;
+            canvas.height = cy;
+            gl.viewport(0, 0, cx, cy);
+        }
+        var positions = [-1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 1.0, 1.0, 0.0, -1.0, -1.0, 0.0, 1.0, 1.0, 0.0, -1.0, 1.0, 0.0];
+        var VSHADER_SOURCE =
+            "#version 100 \n"+
+            "precision highp float;\n" +
+            "attribute vec4 position;" +
+            "varying vec3 dir, localdir;" +
+            "uniform vec3 right, forward, up, origin;" +
+            "uniform float x,y;" +
+            "void main() {" +
+            "   gl_Position = position; " +
+            "   dir = forward + right * position.x*x + up * position.y*y;" +
+            "   localdir.x = position.x*x;" +
+            "   localdir.y = position.y*y;" +
+            "   localdir.z = -1.0;" +
+            "} ";
+        var FSHADER_SOURCE =
+            "#version 100 \n" +
+            "precision highp float;\n" +
+            "float DE(vec3 p);\n" +
+            "uniform vec3 right, forward, up, origin;\n" +
+            "varying vec3 dir, localdir;\n" +
+            "uniform float len;\n" +
+            "uniform float time;\n" +
+            "void main() {\n" +
+            "   vec3 ro = origin;\n" +
+            "   vec3 rd = normalize(dir);\n" +
+            "   float t = 0.0;\n" +
+            "   bool hit = false;\n" +
+            "   vec3 p = ro;\n" +
+            "   int steps = 0;\n" +
+            "   float glow = 0.0;\n" +
+            "   for(int i=0;i<150;i++){\n" +
+            "      steps = i;\n" +
+            "      p = ro + rd * t;\n" +
+            "      float d = DE(p);\n" +
+            "      if(d < 0.0006*max(t,1.0)){ hit = true; break; }\n" +
+            "      if(t > 20.0) break;\n" +
+            "      t += d * 0.9;\n" +
+            "      glow += 0.015 / (1.0 + d*d*12.0);\n" +
+            "   }\n" +
+            "   vec3 color = vec3(0.0);\n" +
+            "   if(hit){\n" +
+            "      vec2 e = vec2(0.001, 0.0);\n" +
+            "      vec3 n = normalize(vec3(\n" +
+            "         DE(p-e.xyy)-DE(p+e.xyy),\n" +
+            "         DE(p-e.yxy)-DE(p+e.yxy),\n" +
+            "         DE(p-e.yyx)-DE(p+e.yyx)\n" +
+            "      ));\n" +
+            "      vec3 light = normalize(vec3(0.6,0.7,0.4));\n" +
+            "      float diff = max(0.0, dot(n, light));\n" +
+            "      float spec = pow(max(0.0, dot(reflect(-rd, n), light)), 36.0);\n" +
+            "      float ao = 1.0 - float(steps)/150.0;\n" +
+            "      float r = length(p);\n" +
+            "      vec3 base = vec3(0.9+0.1*sin(r*2.5+time*0.5), 0.6+0.2*sin(r*2.5+1.5), 0.2+0.1*sin(r*2.5+3.0));\n" +
+            "      color = base*(diff*0.6+0.4)*ao + vec3(1.0,0.9,0.6)*spec*0.6;\n" +
+            "   }\n" +
+            "   color += vec3(0.4,0.25,0.1)*glow*0.4;\n" +
+            "   gl_FragColor = vec4(color, 1.0);\n" +
+            "}";
+        canvas = document.getElementById('c1');
+        gl = canvas.getContext('webgl');
+        vertshader = gl.createShader(gl.VERTEX_SHADER);
+        fragshader = gl.createShader(gl.FRAGMENT_SHADER);
+        shaderProgram = gl.createProgram();
+        gl.shaderSource(vertshader, VSHADER_SOURCE);
+        gl.compileShader(vertshader);
+        var infov = gl.getShaderInfoLog(vertshader);
+        gl.shaderSource(fragshader, FSHADER_SOURCE + KERNEL);
+        gl.compileShader(fragshader);
+        var infof = gl.getShaderInfoLog(fragshader);
+        gl.attachShader(shaderProgram, vertshader);
+        gl.attachShader(shaderProgram, fragshader);
+        gl.linkProgram(shaderProgram);
+        gl.useProgram(shaderProgram);
+        if (!gl.getProgramParameter(shaderProgram, gl.LINK_STATUS)) {
+            var info = gl.getProgramInfoLog(shaderProgram);
+            throw 'Could not compile WebGL program. \n\n' + infov + infof + info;
+        }
+        glposition = gl.getAttribLocation(shaderProgram, 'position');
+        glright = gl.getUniformLocation(shaderProgram, 'right');
+        glforward = gl.getUniformLocation(shaderProgram, 'forward');
+        glup = gl.getUniformLocation(shaderProgram, 'up');
+        glorigin = gl.getUniformLocation(shaderProgram, 'origin');
+        glx = gl.getUniformLocation(shaderProgram, 'x');
+        gly = gl.getUniformLocation(shaderProgram, 'y');
+        gllen = gl.getUniformLocation(shaderProgram, 'len');
+        gltime = gl.getUniformLocation(shaderProgram, 'time');
+        var buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+        gl.vertexAttribPointer(glposition, 3, gl.FLOAT, false, 0, 0);
+        gl.enableVertexAttribArray(glposition);
+
+        canvas.width = cx;
+        canvas.height = cy;
+        gl.viewport(0, 0, cx, cy);
+        draw();
+        window.requestAnimationFrame(ontimer);
+        document.getElementById("kernel").value = KERNEL;
+        document.getElementById("btn").addEventListener("click", function() {
+            var state = document.getElementById("config").style.display == "inline";
+            this.innerText = state ? "配置" : "隐藏";
+            document.getElementById("config").style.display = state ? "none" : "inline";
+        });
+        document.getElementById("apply").addEventListener("click", function() {
+            KERNEL = document.getElementById("kernel").value;
+            gl.shaderSource(fragshader, FSHADER_SOURCE + KERNEL);
+            gl.compileShader(fragshader);
+            var infof = gl.getShaderInfoLog(fragshader);
+            gl.linkProgram(shaderProgram);
+            gl.useProgram(shaderProgram);
+            if (!gl.getProgramParameter(shaderProgram, gl.LINK_STATUS)) {
+                var info = gl.getProgramInfoLog(shaderProgram);
+                alert(infof + info);
+            }
+            glposition = gl.getAttribLocation(shaderProgram, 'position');
+            glright = gl.getUniformLocation(shaderProgram, 'right');
+            glforward = gl.getUniformLocation(shaderProgram, 'forward');
+            glup = gl.getUniformLocation(shaderProgram, 'up');
+            glorigin = gl.getUniformLocation(shaderProgram, 'origin');
+            glx = gl.getUniformLocation(shaderProgram, 'x');
+            gly = gl.getUniformLocation(shaderProgram, 'y');
+            gllen = gl.getUniformLocation(shaderProgram, 'len');
+            gltime = gl.getUniformLocation(shaderProgram, 'time');
+        });
+        document.getElementById("cancle").addEventListener("click", function() {
+            document.getElementById("kernel").value = KERNEL;
+        });
+    }
+    </script>
+
+
+</body></html>

@@ -241,28 +241,26 @@ alert("追吻辰制作 - Sierpinski四面体");
     window.onresize = function () {
         cx = document.body.clientWidth;
         cy = document.body.clientHeight;
-        if(cx>cy){
-            cx=cy;
+        document.getElementById("main").style.width=cx+"px";
+        document.getElementById("main").style.height=cy+"px";
+        document.getElementById("main").style.transform="scale(1,1)";
+        if(canvas && gl){
+            canvas.width = cx;
+            canvas.height = cy;
+            gl.viewport(0, 0, cx, cy);
         }
-        else{
-            cy=cx;
-        }
-        document.getElementById("main").style.width=1024+"px";
-        document.getElementById("main").style.height=1024+"px";
-        document.getElementById("main").style.transform="scale("+cx/1024+","+cy/1024+")";
     }
     window.onload = function () {
         cx = document.body.clientWidth;
         cy = document.body.clientHeight;
-        if(cx>cy){
-            cx=cy;
+        document.getElementById("main").style.width=cx+"px";
+        document.getElementById("main").style.height=cy+"px";
+        document.getElementById("main").style.transform="scale(1,1)";
+        if(canvas && gl){
+            canvas.width = cx;
+            canvas.height = cy;
+            gl.viewport(0, 0, cx, cy);
         }
-        else{
-            cy=cx;
-        }
-        document.getElementById("main").style.width=1024+"px";
-        document.getElementById("main").style.height=1024+"px";
-        document.getElementById("main").style.transform="scale("+cx/1024+","+cy/1024+")";
         var positions = [-1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 1.0, 1.0, 0.0, -1.0, -1.0, 0.0, 1.0, 1.0, 0.0, -1.0, 1.0, 0.0];
         var VSHADER_SOURCE =
             "#version 100 \n"+
@@ -356,7 +354,9 @@ alert("追吻辰制作 - Sierpinski四面体");
         gl.vertexAttribPointer(glposition, 3, gl.FLOAT, false, 0, 0);
         gl.enableVertexAttribArray(glposition);
 
-        gl.viewport(0, 0, 1024, 1024);
+        canvas.width = cx;
+        canvas.height = cy;
+        gl.viewport(0, 0, cx, cy);
         draw();
         window.requestAnimationFrame(ontimer);
         document.getElementById("kernel").value = KERNEL;
